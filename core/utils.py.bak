@@ -1,0 +1,316 @@
+"""
+CINE BOX – Utility Functions
+General-purpose helpers shared across all modules.
+"""
+
+import asyncio
+import html
+import re
+from typing import Any, Optional
+
+import httpx
+
+from config import config
+from core.logger import get_logger
+
+logger = get_logger(__name__)
+
+# ─── Text helpers ─────────────────────────────────────────────────────────────
+
+
+def truncate_synopsis(text: Optional[str], max_chars: int = config.SYNOPSIS_MAX_CHARS) -> str:
+    """
+    Truncate a synopsis to ``max_chars`` characters, breaking at the nearest
+    sentence boundary and appending an ellipsis if truncated.
+
+    Args:
+        text: Raw synopsis string (may be None).
+        max_chars: Character budget before truncation.
+
+    Returns:
+        Cleaned, truncated synopsis string. Returns "لا يوجد وصف متاح" if None.
+    """
+    if not text:
+        return "لا يوجد وصف متاح."
+
+    # Remove HTML tags that some APIs embed in descriptions
+    clean = re.sub(r"<[^>]+>", "", text)
+    # Collapse multiple whitespace / newlines
+    clean = re.sub(r"\s+", " ", clean).strip()
+
+    if len(clean) <= max_chars:
+        return clean
+
+    # Try to break at the last sentence-ending punctuation within the budget
+    trimmed = clean[:max_chars]
+    last_period = max(trimmed.rfind("."), trimmed.rfind("!"), trimmed.rfind("?"))
+    if last_period > max_chars // 2:
+        return trimmed[: last_period + 1]
+
+    # Fall back to word boundary
+    last_space = trimmed.rfind(" ")
+    if last_space > 0:
+        return trimmed[:last_space] + "…"
+
+    return trimmed + "…"
+
+
+def escape_html(text: Any) -> str:
+    """
+    Escape a value for safe embedding in Telegram HTML-mode messages.
+
+    Converts the value to string first, then escapes ``<``, ``>``, ``&``.
+    """
+    return html.escape(str(text))
+
+
+def safe_str(value: Any, fallback: str = "غير متوفر") -> str:
+    """
+    Return string representation of ``value``, or ``fallback`` if it is
+    None / empty / only whitespace.
+    """
+    if value is None:
+        return fallback
+    s = str(value).strip()
+    return s if s else fallback
+
+
+def join_list(items: Optional[list], key: Optional[str] = None, fallback: str = "غير متوفر") -> str:
+    """
+    Join a list of strings (or dicts) into a comma-separated string.
+
+    Args:
+        items: List of items to join.
+        key: If items are dicts, extract this key from each.
+        fallback: Returned when list is None or empty.
+
+    Returns:
+        Comma-separated string.
+    """
+    if not items:
+        return fallback
+    if key:
+        parts = [safe_str(item.get(key, "")) for item in items if isinstance(item, dict)]
+    else:
+        parts = [safe_str(item) for item in items]
+    result = ", ".join(p for p in parts if p and p != "غير متوفر")
+    return result if result else fallback
+
+
+def format_score(score: Any, suffix: str = "/10") -> str:
+    """Format a numeric score, returning 'N/A' if missing."""
+    if score is None or score == 0:
+        return "N/A"
+    try:
+        return f"{float(score):.1f}{suffix}"
+    except (TypeError, ValueError):
+        return "N/A"
+
+
+def format_number(value: Any) -> str:
+    """Format a large integer with comma separators."""
+    try:
+        return f"{int(value):,}"
+    except (TypeError, ValueError):
+        return "غير متوفر"
+
+
+def format_date(date_dict: Optional[dict]) -> str:
+    """
+    Format a date dict like ``{"year": 2020, "month": 3, "day": 15}``
+    into a human-readable Arabic date string.
+    """
+    if not date_dict:
+        return "غير متوفر"
+    year = date_dict.get("year")
+    month = date_dict.get("month")
+    day = date_dict.get("day")
+
+    if year and month and day:
+        return f"{day}/{month}/{year}"
+    if year and month:
+        return f"{month}/{year}"
+    if year:
+        return str(year)
+    return "غير متوفر"
+
+
+def build_mal_url(mal_id: Optional[int], media_type: str = "anime") -> Optional[str]:
+    """Build a MyAnimeList URL from an integer ID."""
+    if not mal_id:
+        return None
+    return f"https://myanimelist.net/{media_type}/{mal_id}"
+
+
+def build_anilist_url(anilist_id: Optional[int], media_type: str = "manga") -> Optional[str]:
+    """Build an AniList URL from an integer ID."""
+    if not anilist_id:
+        return None
+    return f"https://anilist.co/{media_type}/{anilist_id}"
+
+
+# ─── HTTP helpers ─────────────────────────────────────────────────────────────
+
+
+async def fetch_json(
+    url: str,
+    params: Optional[dict] = None,
+    headers: Optional[dict] = None,
+    retries: int = config.MAX_RETRIES,
+) -> Optional[dict]:
+    """
+    Perform an asynchronous GET request and return parsed JSON.
+
+    Implements exponential back-off on 429 / 5xx responses.
+
+    Args:
+        url: Full URL to fetch.
+        params: Optional query parameters.
+        headers: Optional extra headers.
+        retries: Maximum retry attempts.
+
+    Returns:
+        Parsed JSON dict, or None on irrecoverable failure.
+    """
+    attempt = 0
+    delay = 1.0
+
+    async with httpx.AsyncClient(timeout=config.REQUEST_TIMEOUT) as client:
+        while attempt <= retries:
+            try:
+                response = await client.get(url, params=params, headers=headers)
+
+                if response.status_code == 200:
+                    return response.json()
+
+                if response.status_code == 429:
+                    retry_after = float(response.headers.get("Retry-After", delay))
+                    logger.warning(
+                        "Rate-limited by %s. Retrying in %.1fs (attempt %d/%d)",
+                        url,
+                        retry_after,
+                        attempt + 1,
+                        retries,
+                    )
+                    await asyncio.sleep(retry_after)
+
+                elif response.status_code >= 500:
+                    logger.warning(
+                        "Server error %d from %s. Retrying in %.1fs (attempt %d/%d)",
+                        response.status_code,
+                        url,
+                        delay,
+                        attempt + 1,
+                        retries,
+                    )
+                    await asyncio.sleep(delay)
+
+                else:
+                    logger.error(
+                        "Unrecoverable HTTP %d from %s",
+                        response.status_code,
+                        url,
+                    )
+                    return None
+
+            except httpx.TimeoutException:
+                logger.warning(
+                    "Timeout fetching %s (attempt %d/%d)",
+                    url,
+                    attempt + 1,
+                    retries,
+                )
+                await asyncio.sleep(delay)
+
+            except httpx.RequestError as exc:
+                logger.error("Request error fetching %s: %s", url, exc)
+                return None
+
+            attempt += 1
+            delay *= config.RETRY_BACKOFF
+
+    logger.error("All %d retry attempts exhausted for %s", retries, url)
+    return None
+
+
+async def post_graphql(
+    url: str,
+    query: str,
+    variables: Optional[dict] = None,
+    retries: int = config.MAX_RETRIES,
+) -> Optional[dict]:
+    """
+    Perform an asynchronous GraphQL POST request and return the ``data`` key.
+
+    Args:
+        url: GraphQL endpoint URL.
+        query: GraphQL query string.
+        variables: Optional variables dict.
+        retries: Maximum retry attempts.
+
+    Returns:
+        The ``data`` dict from the GraphQL response, or None on failure.
+    """
+    payload: dict = {"query": query}
+    if variables:
+        payload["variables"] = variables
+
+    headers = {
+        "Content-Type": "application/json",
+        "Accept": "application/json",
+    }
+
+    attempt = 0
+    delay = 1.0
+
+    async with httpx.AsyncClient(timeout=config.REQUEST_TIMEOUT) as client:
+        while attempt <= retries:
+            try:
+                response = await client.post(url, json=payload, headers=headers)
+
+                if response.status_code == 200:
+                    result = response.json()
+                    if "errors" in result:
+                        logger.error("GraphQL errors: %s", result["errors"])
+                        return None
+                    return result.get("data")
+
+                if response.status_code == 429:
+                    retry_after = float(response.headers.get("Retry-After", delay))
+                    logger.warning(
+                        "AniList rate-limited. Retrying in %.1fs (attempt %d/%d)",
+                        retry_after,
+                        attempt + 1,
+                        retries,
+                    )
+                    await asyncio.sleep(retry_after)
+
+                elif response.status_code >= 500:
+                    logger.warning(
+                        "AniList server error %d. Retrying in %.1fs (attempt %d/%d)",
+                        response.status_code,
+                        delay,
+                        attempt + 1,
+                        retries,
+                    )
+                    await asyncio.sleep(delay)
+
+                else:
+                    logger.error("Unrecoverable GraphQL HTTP %d", response.status_code)
+                    return None
+
+            except httpx.TimeoutException:
+                logger.warning(
+                    "GraphQL timeout (attempt %d/%d)", attempt + 1, retries
+                )
+                await asyncio.sleep(delay)
+
+            except httpx.RequestError as exc:
+                logger.error("GraphQL request error: %s", exc)
+                return None
+
+            attempt += 1
+            delay *= config.RETRY_BACKOFF
+
+    logger.error("All %d GraphQL retry attempts exhausted", retries)
+    return None
