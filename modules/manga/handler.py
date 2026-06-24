@@ -206,9 +206,15 @@ async def handle_manga_detail(update: Update, context: ContextTypes.DEFAULT_TYPE
     # [✓] محرك القوالب الموحد
     caption  = clamp_caption(render_final_template(model))
 
+    from core.database import db
+    is_fav = await db.is_favorite(update.effective_user.id, _SECTION, str(model.mal_id)) if db else False
+
     keyboard = build_result_keyboard(
         official_url=model.url,
         trailer_url=None,
+        section=_SECTION,
+        item_id=str(model.mal_id),
+        is_fav=is_fav
     )
 
     # [✓] Try 1: إرسال مع الصورة

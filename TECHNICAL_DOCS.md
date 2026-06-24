@@ -1,4 +1,4 @@
-# 📐 التوثيق التقني — CINE BOX v5.0
+# 📐 التوثيق التقني — CINE BOX v6.0
 
 ---
 
@@ -48,8 +48,16 @@ telegram_anime_bot/
     ├── manhwa/                ← قسم المانهوا الكورية (AniList)
     │   └── (نفس هيكل manga + mu_*)
     │
-    └── manhua/                ← قسم المانها الصينية (AniList)
-        └── (نفس هيكل manga + mu_*)
+    ├── manhua/                ← قسم المانها الصينية (AniList)
+    │   └── (نفس هيكل manga + mu_*)
+    │
+    └── cinema/                ← [v6.0 جديد] قسم الأفلام والمسلسلات (TMDB)
+        ├── models.py
+        ├── fetcher.py
+        ├── parser.py
+        ├── formatter.py
+        ├── handler.py
+        └── inline_handler.py
 ```
 
 ---
@@ -214,6 +222,7 @@ Tier 3 (أخيراً): Popularity      — sim < 0.4 (fallback بالشهرة)
 |---|---|---|
 | Jikan v4 | الأنمي + المانجا | 3 req/sec, 60 req/min |
 | AniList GraphQL | المانهوا + المانها | ~90 req/min |
+| TMDB API v3 | الأفلام والمسلسلات | 40 req/10s |
 | MangaUpdates v1 | بيانات IV التفصيلية | غير موثق (0.3s delay) |
 
 ---

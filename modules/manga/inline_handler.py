@@ -8,7 +8,7 @@ Checklist:
   [✓] cache_time=300 في answer()
   [✓] render_final_template() ← الدالة الموحّدة
   [✓] try/except مستقل لكل result
-  [✓] 25 نتيجة كحد أقصى
+  [✓] 50 نتيجة كحد أقصى
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 """
 
@@ -128,7 +128,7 @@ async def search_manga_inline(query: str) -> List:
     [✓] render_final_template() يضمن التناسق الكامل
     [✓] MD5 IDs ثابتة للـ Cache
     [✓] Placeholder لضمان الظهور
-    [✓] 25 نتيجة كحد أقصى
+    [✓] 50 نتيجة كحد أقصى
     """
     try:
         raw_list = await fetch_manga_search(query, limit=config.MAX_INLINE_RESULTS)

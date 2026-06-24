@@ -24,6 +24,7 @@ from modules.shared.constants import (
     PREFIX_MANGA,
     PREFIX_MANHWA,
     PREFIX_MANHUA,
+    PREFIX_CINEMA,
 )
 
 logger = get_logger(__name__)
@@ -78,11 +79,11 @@ async def handle_inline_query(update: Update, context: ContextTypes.DEFAULT_TYPE
     search_term = parts[1].strip() if len(parts) > 1 else ""
 
     # ── Unknown prefix → show help ────────────────────────────────────────────
-    if prefix not in {PREFIX_ANIME, PREFIX_MANGA, PREFIX_MANHWA, PREFIX_MANHUA}:
+    if prefix not in {PREFIX_ANIME, PREFIX_MANGA, PREFIX_MANHWA, PREFIX_MANHUA, PREFIX_CINEMA}:
         unknown_article = InlineQueryResultArticle(
             id="unknown_prefix",
             title="❓ اختصار غير معروف",
-            description=f"'{prefix}' ليس اختصاراً صالحاً. استخدم: AN | MG | MW | MH",
+            description=f"'{prefix}' ليس اختصاراً صالحاً. استخدم: AN | MG | MW | MH | CI",
             input_message_content=InputTextMessageContent(
                 message_text=(
                     "❓ <b>اختصار غير معروف:</b> <code>{}</code>\n\n"
@@ -90,7 +91,8 @@ async def handle_inline_query(update: Update, context: ContextTypes.DEFAULT_TYPE
                     "• <code>AN</code> ← أنمي\n"
                     "• <code>MG</code> ← مانجا\n"
                     "• <code>MW</code> ← مانهوا كورية\n"
-                    "• <code>MH</code> ← مانها صينية"
+                    "• <code>MH</code> ← مانها صينية\n"
+                    "• <code>CI</code> ← سينما (أفلام ومسلسلات)"
                 ).format(prefix),
                 parse_mode="HTML",
             ),
@@ -105,6 +107,7 @@ async def handle_inline_query(update: Update, context: ContextTypes.DEFAULT_TYPE
             PREFIX_MANGA: ("المانجا", "MG one piece"),
             PREFIX_MANHWA: ("المانهوا الكورية", "MW solo leveling"),
             PREFIX_MANHUA: ("المانها الصينية", "MH martial peak"),
+            PREFIX_CINEMA: ("السينما", "CI interstellar"),
         }
         sec_label, example = section_map[prefix]
         hint_article = InlineQueryResultArticle(
@@ -133,9 +136,13 @@ async def handle_inline_query(update: Update, context: ContextTypes.DEFAULT_TYPE
             from modules.manhwa.inline_handler import search_manhwa_inline
             results = await search_manhwa_inline(search_term)
 
-        else:  # PREFIX_MANHUA
+        elif prefix == PREFIX_MANHUA:
             from modules.manhua.inline_handler import search_manhua_inline
             results = await search_manhua_inline(search_term)
+
+        else:  # PREFIX_CINEMA
+            from modules.cinema.inline_handler import search_cinema_inline
+            results = await search_cinema_inline(search_term)
 
     except Exception as exc:
         logger.error(

@@ -26,12 +26,16 @@ CB_ANIME    = "section_anime"
 CB_MANGA    = "section_manga"
 CB_MANHWA   = "section_manhwa"
 CB_MANHUA   = "section_manhua"
+CB_CINEMA   = "section_cinema"
 
 CB_TOP10_MENU   = "top10_menu"
 CB_TOP10_ANIME  = "top10_anime"
 CB_TOP10_MANGA  = "top10_manga"
 CB_TOP10_MANHWA = "top10_manhwa"
 CB_TOP10_MANHUA = "top10_manhua"
+CB_TOP10_CINEMA = "top10_cinema"
+CB_MY_FAVORITES = "my_favorites"
+CB_TOGGLE_FAV  = "toggle_fav"
 
 CB_BACK_MAIN = "back_main"
 CB_INFORMATION = "information"   # [✓] جديد: زر/أمر معلومات البوت التقنية
@@ -42,8 +46,9 @@ PREFIX_ANIME  = "AN"
 PREFIX_MANGA  = "MG"
 PREFIX_MANHWA = "MW"
 PREFIX_MANHUA = "MH"
+PREFIX_CINEMA = "CI"
 
-ALL_PREFIXES = {PREFIX_ANIME, PREFIX_MANGA, PREFIX_MANHWA, PREFIX_MANHUA}
+ALL_PREFIXES = {PREFIX_ANIME, PREFIX_MANGA, PREFIX_MANHWA, PREFIX_MANHUA, PREFIX_CINEMA}
 
 # ─── Section display metadata ─────────────────────────────────────────────────
 
@@ -454,15 +459,21 @@ def build_main_keyboard() -> InlineKeyboardMarkup:
     """Build the main menu inline keyboard."""
     keyboard = [
         [
-            InlineKeyboardButton("🎬 AN › أنمي", callback_data=CB_ANIME),
-            InlineKeyboardButton("📖 MG › مانجا", callback_data=CB_MANGA),
+            InlineKeyboardButton("🎬 أنمي", callback_data=CB_ANIME),
+            InlineKeyboardButton("📖 مانجا", callback_data=CB_MANGA),
         ],
         [
-            InlineKeyboardButton("🇰🇷 MW › مانهوا كورية", callback_data=CB_MANHWA),
-            InlineKeyboardButton("🇨🇳 MH › مانهوا صينية", callback_data=CB_MANHUA),
+            InlineKeyboardButton("🇰🇷 مانهوا", callback_data=CB_MANHWA),
+            InlineKeyboardButton("🇨🇳 مانها", callback_data=CB_MANHUA),
         ],
         [
-            InlineKeyboardButton("🔥 عرض أفضل 10 أعمال حاليًا", callback_data=CB_TOP10_MENU),
+            InlineKeyboardButton("🎥 سينما (أفلام ومسلسلات)", callback_data=CB_CINEMA),
+        ],
+        [
+            InlineKeyboardButton("🔥 أفضل 10 أعمال حاليًا", callback_data=CB_TOP10_MENU),
+        ],
+        [
+            InlineKeyboardButton("⭐ قائمتي المفضلة", callback_data=CB_MY_FAVORITES),
         ],
     ]
     return InlineKeyboardMarkup(keyboard)
@@ -471,10 +482,11 @@ def build_main_keyboard() -> InlineKeyboardMarkup:
 def build_top10_keyboard() -> InlineKeyboardMarkup:
     """Build the Top-10 sub-menu keyboard."""
     keyboard = [
-        [InlineKeyboardButton("🎬 عرض أفضل 10 أنميات",         callback_data=CB_TOP10_ANIME)],
-        [InlineKeyboardButton("📖 عرض أفضل 10 مانجا",          callback_data=CB_TOP10_MANGA)],
-        [InlineKeyboardButton("🇰🇷 عرض أفضل 10 مانهوا كورية", callback_data=CB_TOP10_MANHWA)],
-        [InlineKeyboardButton("🇨🇳 عرض أفضل 10 مانهوا صينية", callback_data=CB_TOP10_MANHUA)],
+        [InlineKeyboardButton("🎬 أفضل 10 أنميات",         callback_data=CB_TOP10_ANIME)],
+        [InlineKeyboardButton("📖 أفضل 10 مانجا",          callback_data=CB_TOP10_MANGA)],
+        [InlineKeyboardButton("🇰🇷 أفضل 10 مانهوا كورية", callback_data=CB_TOP10_MANHWA)],
+        [InlineKeyboardButton("🇨🇳 أفضل 10 مانهوا صينية", callback_data=CB_TOP10_MANHUA)],
+        [InlineKeyboardButton("🎥 أفضل الأفلام الرائجة",    callback_data=CB_TOP10_CINEMA)],
         [InlineKeyboardButton("🔙 العودة للقائمة الرئيسية",    callback_data=CB_BACK_MAIN)],
     ]
     return InlineKeyboardMarkup(keyboard)
@@ -491,20 +503,25 @@ def build_section_keyboard(section: str) -> InlineKeyboardMarkup:
 def build_result_keyboard(
     official_url: Optional[str],
     trailer_url: Optional[str],
+    section: Optional[str] = None,
+    item_id: Optional[str] = None,
+    is_fav: bool = False,
 ) -> InlineKeyboardMarkup:
     """
     يبني لوحة المفاتيح أسفل كل بطاقة نتيجة.
-
-    [✓] official_url: رابط MAL أو AniList — يظهر إن وُجد
-    [✓] trailer_url:  رابط Trailer — للأنمي فقط
-    [✓] إذا كانت القيم None → تُحذف الأزرار المقابلة
     """
     row: List[InlineKeyboardButton] = []
     if official_url:
         row.append(InlineKeyboardButton("🌍 الصفحة الرسمية", url=official_url))
     if trailer_url:
-        row.append(InlineKeyboardButton("🎬 عرض الإعلان (Trailer)", url=trailer_url))
+        row.append(InlineKeyboardButton("🎬 الإعلان", url=trailer_url))
+
     keyboard = [row] if row else []
+
+    if section and item_id:
+        fav_text = "❤️ إزالة من المفضلة" if is_fav else "⭐ إضافة للمفضلة"
+        keyboard.append([InlineKeyboardButton(fav_text, callback_data=f"{CB_TOGGLE_FAV}:{section}:{item_id}")])
+
     return InlineKeyboardMarkup(keyboard)
 
 def build_top10_results_keyboard(section: str) -> InlineKeyboardMarkup:
@@ -604,12 +621,6 @@ async def handle_faq_command(update: Update, context: ContextTypes.DEFAULT_TYPE)
 async def handle_information_command(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     """
     Handle /information command — يعرض البيانات التقنية للبوت.
-
-    [✓] يستدعى من CommandHandler("information") في bot_core.py
-    [✓] يُوضَّح عبر بوابة الاشتراك قبل الإرسال
-    [✓] يُحسب في context.user_data ليُبقي القسم النشط دون تعطيله
-
-    الرسالة المُرسَلة: INFORMATION_TEXT من هذا الملف.
     """
     from modules.shared.subscription import check_subscription
 
@@ -618,9 +629,6 @@ async def handle_information_command(update: Update, context: ContextTypes.DEFAU
     # [✓] بوابة الاشتراك — لا تُعرض المعلومات قبل الاشتراك
     if not await check_subscription(update, context):
         return
-
-    # لا نمسح القسم النشط حتى لا نقطع جلسة بحث المستخدم
-    # context.user_data["current_section"] لا يُلمَس هنا
 
     await update.message.reply_text(
         text=INFORMATION_TEXT,
@@ -674,3 +682,79 @@ async def handle_top10_menu(update: Update, context: ContextTypes.DEFAULT_TYPE) 
             parse_mode="HTML",
             reply_markup=build_top10_keyboard(),
         )
+
+
+async def handle_my_favorites(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+    query = update.callback_query
+    await query.answer()
+    user_id = update.effective_user.id
+    from core.database import db
+    if not db: return
+
+    favs = await db.get_favorites(user_id)
+    if not favs:
+        msg = "<b>قائمتك المفضلة فارغة حالياً ⭐️</b>\nأضف بعض الأعمال لتراها هنا!"
+        kb = InlineKeyboardMarkup([[InlineKeyboardButton("🔙 العودة", callback_data=CB_BACK_MAIN)]])
+        try: await query.edit_message_text(msg, parse_mode="HTML", reply_markup=kb)
+        except: await query.message.reply_text(msg, parse_mode="HTML", reply_markup=kb)
+        return
+
+    msg = "<b>⭐ قائمتك المفضلة (أحدث 20 عمل)</b>\n━━━━━━━━━━━━━━━━━━"
+    buttons = []
+    for f in favs:
+        section_icons = {"anime": "🎬", "manga": "📖", "manhwa": "🇰🇷", "manhua": "🇨🇳", "cinema": "🎥"}
+        icon = section_icons.get(f['section'], "🔹")
+        label = f"{icon} {f['title']}"
+        cb_data = f"detail_{f['section']}:{f['item_id']}"
+
+        buttons.append([InlineKeyboardButton(label, callback_data=cb_data)])
+
+    buttons.append([InlineKeyboardButton("🔙 العودة للقائمة الرئيسية", callback_data=CB_BACK_MAIN)])
+    kb = InlineKeyboardMarkup(buttons)
+
+    try: await query.edit_message_text(msg, parse_mode="HTML", reply_markup=kb)
+    except: await query.message.reply_text(msg, parse_mode="HTML", reply_markup=kb)
+
+
+async def handle_toggle_favorite_callback(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+    query = update.callback_query
+    # Format: toggle_fav:section:item_id
+    parts = query.data.split(":")
+    section, item_id = parts[1], ":".join(parts[2:])
+    user_id = update.effective_user.id
+
+    from core.database import db
+    if not db: return
+
+    is_fav = await db.is_favorite(user_id, section, item_id)
+
+    if is_fav:
+        await db.remove_favorite(user_id, section, item_id)
+        await query.answer("❌ تم الإزالة من المفضلة")
+    else:
+        title = "عمل فني"
+        if query.message.caption:
+            first_line = query.message.caption.split("\n")[0]
+            title = re.sub(r'•\s*[🎬📺📖🇰🇷🇨🇳🎥]?\s*العنوان:\s*', '', first_line).strip()
+            title = re.sub(r'<[^>]+>', '', title)
+            title = title.replace("• ", "").strip()
+            if ":" in title: title = title.split(":", 1)[-1].strip()
+
+        await db.add_favorite(user_id, section, item_id, title)
+        await query.answer("⭐ تم الإضافة إلى المفضلة")
+
+    new_is_fav = not is_fav
+    current_kb = query.message.reply_markup.to_dict()['inline_keyboard']
+    official_url = None
+    trailer_url = None
+    for row in current_kb:
+        for btn in row:
+            if btn.get('text') == "🌍 الصفحة الرسمية": official_url = btn.get('url')
+            if btn.get('text') == "🎬 الإعلان": trailer_url = btn.get('url')
+
+    new_kb = build_result_keyboard(official_url, trailer_url, section, item_id, new_is_fav)
+
+    try:
+        await query.edit_message_reply_markup(reply_markup=new_kb)
+    except:
+        pass

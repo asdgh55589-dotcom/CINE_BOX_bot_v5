@@ -96,17 +96,27 @@ def build_application() -> Application:
         handle_manhua_search,
         handle_manhua_top10,
     )
+    from modules.cinema.handler import (
+        handle_cinema_detail,
+        handle_cinema_section,
+        handle_cinema_search,
+        handle_cinema_top10,
+    )
     from modules.shared.constants import (
         CB_ANIME,
         CB_BACK_MAIN,
         CB_MANGA,
         CB_MANHUA,
         CB_MANHWA,
+        CB_CINEMA,
         CB_TOP10_ANIME,
         CB_TOP10_MANGA,
         CB_TOP10_MANHUA,
         CB_TOP10_MANHWA,
+        CB_TOP10_CINEMA,
         CB_TOP10_MENU,
+        CB_MY_FAVORITES,
+        CB_TOGGLE_FAV,
         CB_INFORMATION,
         handle_about_command,
         handle_back_to_main,
@@ -115,6 +125,8 @@ def build_application() -> Application:
         handle_information_command,
         handle_start_command,
         handle_top10_menu,
+        handle_my_favorites,
+        handle_toggle_favorite_callback,
     )
     from modules.shared.inline_handler import handle_inline_query
     from modules.shared.subscription import (
@@ -146,15 +158,19 @@ def build_application() -> Application:
     application.add_handler(CallbackQueryHandler(handle_manga_section,  pattern=f"^{CB_MANGA}$"))
     application.add_handler(CallbackQueryHandler(handle_manhwa_section, pattern=f"^{CB_MANHWA}$"))
     application.add_handler(CallbackQueryHandler(handle_manhua_section, pattern=f"^{CB_MANHUA}$"))
+    application.add_handler(CallbackQueryHandler(handle_cinema_section, pattern=f"^{CB_CINEMA}$"))
 
     # ── 4. Top-10 Callbacks ───────────────────────────────────────────────────
     application.add_handler(CallbackQueryHandler(handle_anime_top10,  pattern=f"^{CB_TOP10_ANIME}$"))
     application.add_handler(CallbackQueryHandler(handle_manga_top10,  pattern=f"^{CB_TOP10_MANGA}$"))
     application.add_handler(CallbackQueryHandler(handle_manhwa_top10, pattern=f"^{CB_TOP10_MANHWA}$"))
     application.add_handler(CallbackQueryHandler(handle_manhua_top10, pattern=f"^{CB_TOP10_MANHUA}$"))
+    application.add_handler(CallbackQueryHandler(handle_cinema_top10, pattern=f"^{CB_TOP10_CINEMA}$"))
 
     # ── 5. Navigation Callbacks ───────────────────────────────────────────────
     application.add_handler(CallbackQueryHandler(handle_top10_menu,   pattern=f"^{CB_TOP10_MENU}$"))
+    application.add_handler(CallbackQueryHandler(handle_my_favorites, pattern=f"^{CB_MY_FAVORITES}$"))
+    application.add_handler(CallbackQueryHandler(handle_toggle_favorite_callback, pattern=f"^{CB_TOGGLE_FAV}:"))
     application.add_handler(CallbackQueryHandler(handle_back_to_main, pattern=f"^{CB_BACK_MAIN}$"))
 
     # ── 6. Detail Callbacks ───────────────────────────────────────────────────
@@ -170,6 +186,9 @@ def build_application() -> Application:
     )
     application.add_handler(
         CallbackQueryHandler(handle_manhua_detail, pattern=r"^detail_manhua:\d+$")
+    )
+    application.add_handler(
+        CallbackQueryHandler(handle_cinema_detail, pattern=r"^detail_cinema:(movie|tv):\d+$")
     )
 
     # ── 7. Inline Query Handler ───────────────────────────────────────────────
@@ -242,6 +261,10 @@ async def _dispatch_text_search(update: Update, context) -> None:
     elif section == "manhua":
         from modules.manhua.handler import handle_manhua_search
         await handle_manhua_search(update, context)
+
+    elif section == "cinema":
+        from modules.cinema.handler import handle_cinema_search
+        await handle_cinema_search(update, context)
 
     else:
         # لم يُختر قسم بعد — إرشاد المستخدم

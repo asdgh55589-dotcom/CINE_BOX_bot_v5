@@ -230,9 +230,16 @@ async def handle_anime_detail(update: Update, context: ContextTypes.DEFAULT_TYPE
     # ── [✓] محرك القوالب الموحد ────────────────────────────────────────────────
     # render_final_template() يُنتج نفس الناتج في كل أماكن الاستخدام
     caption  = clamp_caption(render_final_template(model))
+
+    from core.database import db
+    is_fav = await db.is_favorite(update.effective_user.id, _SECTION, str(model.mal_id)) if db else False
+
     keyboard = build_result_keyboard(
         official_url=model.url,
         trailer_url=model.trailer_url,
+        section=_SECTION,
+        item_id=str(model.mal_id),
+        is_fav=is_fav
     )
 
     # ── [✓] إرسال مع الصورة — Try 1 ──────────────────────────────────────────

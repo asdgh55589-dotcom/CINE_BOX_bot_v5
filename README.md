@@ -1,4 +1,4 @@
-# 🎬 CINE BOX BOT — v5.0
+# 🎬 CINE BOX BOT — v6.0
 
 <div align="center">
 
@@ -19,7 +19,7 @@
 | **الاسم** | CINEBOX BOT |
 | **اليوزر** | @CINE_BOXBOT |
 | **المطور** | Momen Hani |
-| **الإصدار** | 5.0 |
+| **الإصدار** | 6.0 |
 | **اللغة** | Python 3 |
 | **المكتبة** | python-telegram-bot v20 |
 | **الاستضافة** | Koyeb |
@@ -36,13 +36,14 @@
 | 📖 مانجا يابانية | `MG` | MyAnimeList (Jikan v4) |
 | 🇰🇷 مانهوا كورية | `MW` | AniList (GraphQL) |
 | 🇨🇳 مانها صينية | `MH` | AniList (GraphQL) |
+| 🎥 سينما | `CI` | TMDB API |
 
 ### 📲 طرق الاستخدام
 
 #### 1️⃣ البحث العادي (داخل البوت)
 ```
 1. ابدأ بـ /start
-2. اختر القسم (أنمي/مانجا/مانهوا/مانها)
+2. اختر القسم (أنمي/مانجا/مانهوا/مانها/سينما)
 3. اكتب اسم العمل
 4. اضغط على النتيجة للحصول على التفاصيل الكاملة
 ```
@@ -53,6 +54,7 @@
 @CINE_BOXBOT MG one piece        ← بحث في المانجا
 @CINE_BOXBOT MW solo leveling    ← بحث في المانهوا
 @CINE_BOXBOT MH martial peak     ← بحث في المانها
+@CINE_BOXBOT CI interstellar     ← بحث في السينما
 ```
 
 #### 3️⃣ البحث بالاسم + السنة (جديد في v5.0)
@@ -72,6 +74,7 @@
 ```env
 # إلزامي
 BOT_TOKEN=<token من BotFather>
+TMDB_API_KEY=<key من themoviedb.org>
 
 # اختياري — تفعيل الاشتراك الإلزامي
 REQUIRED_CHANNEL=@your_channel
@@ -125,6 +128,7 @@ python main.py
 
 - **Jikan v4 API** — واجهة غير رسمية لـ MyAnimeList
 - **AniList GraphQL API** — للمانهوا الكورية والمانها الصينية
+- **TMDB API** — للأفلام والمسلسلات الواقعية
 - **MangaUpdates API v1** — للتفاصيل الشاملة في Instant View
 
 ---

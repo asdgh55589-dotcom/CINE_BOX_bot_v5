@@ -41,6 +41,12 @@ class Config:
     # نقطة الدخول الوحيدة لـ AniList — كل الطلبات تذهب عبر POST إلى هذا الرابط.
     ANILIST_URL: str = "https://graphql.anilist.co"
 
+    # ─── TMDB API (Movies & TV) ───────────────────────────────────────────────
+    TMDB_BASE_URL: str = "https://api.themoviedb.org/3"
+    TMDB_API_KEY: str = field(
+        default_factory=lambda: os.getenv("TMDB_API_KEY", "")
+    )
+
     # ─── Cache ────────────────────────────────────────────────────────────────
     # CACHE_TTL_SECONDS: مدة صلاحية نتائج البحث (1 ساعة).
     CACHE_TTL_SECONDS: int = 3600
@@ -54,8 +60,8 @@ class Config:
 
     # ─── Inline Mode ──────────────────────────────────────────────────────────
     # MAX_INLINE_RESULTS: الحد الأقصى لنتائج Inline Query.
-    # Telegram يسمح بـ 50 نتيجة كحد أقصى — نستخدم 25 كتوازن.
-    MAX_INLINE_RESULTS: int = 25
+    # Telegram يسمح بـ 50 نتيجة كحد أقصى.
+    MAX_INLINE_RESULTS: int = 50
 
     # ─── Subscription Gate ────────────────────────────────────────────────────
     # REQUIRED_CHANNEL: معرّف قناة الاشتراك الإلزامي.
