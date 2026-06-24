@@ -1,0 +1,9 @@
+2026-06-24 12:08:51 | INFO     | core.bot_core | Application built successfully. Handlers registered: commands=5, callbacks=15, inline=1, message=1, error=1
+2026-06-24 12:12:29 | INFO     | core.bot_core | Application built successfully. Handlers registered: commands=5, callbacks=15, inline=1, message=1, error=1
+2026-06-24 12:12:29 | INFO     | core.database | Database connected: cine_box.db
+2026-06-24 12:12:29 | INFO     | core.bot_core | Database connection established.
+2026-06-24 12:12:29 | INFO     | core.bot_core | 🚀 CINE BOX v5.0 started successfully.
+2026-06-24 12:12:29 | INFO     | core.database | Database disconnected.
+2026-06-24 12:12:29 | INFO     | core.bot_core | Database connection closed.
+2026-06-24 12:12:29 | INFO     | core.bot_core | 🛑 CINE BOX bot shut down gracefully.
+2026-06-24 12:13:59 | INFO     | core.bot_core | Application built successfully. Handlers registered: commands=5, callbacks=15, inline=1, message=1, error=1

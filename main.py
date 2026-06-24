@@ -74,7 +74,7 @@ def main() -> None:
       4. run_polling() — يشغل حلقة الاستقبال الدائمة.
     """
     logger.info("=" * 60)
-    logger.info("  CINE BOX v5.0 — Starting…")
+    logger.info("  CINE BOX v6.0 — Starting…")
     logger.info("=" * 60)
 
     # ── 1. التحقق من BOT_TOKEN ─────────────────────────────────────────────────

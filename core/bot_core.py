@@ -326,7 +326,7 @@ async def _on_startup(application: Application) -> None:
     if db is not None:
         await db.connect()
         logger.info("Database connection established.")
-    logger.info("🚀 CINE BOX v5.0 started successfully.")
+    logger.info("🚀 CINE BOX v6.0 started successfully.")
 
 
 async def _on_shutdown(application: Application) -> None:
