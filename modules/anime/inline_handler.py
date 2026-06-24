@@ -10,7 +10,7 @@ Checklist:
   [✓] InlineQueryResultPhoto إذا وُجدت صورة (الأفضل للعرض)
   [✓] InlineQueryResultArticle + Placeholder إذا لا صورة (Fallback)
   [✓] try/except مستقل لكل result — فشل واحد لا يوقف الباقي
-  [✓] 25 نتيجة كحد أقصى (MAX_INLINE_RESULTS)
+  [✓] 50 نتيجة كحد أقصى (MAX_INLINE_RESULTS)
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 """
 
@@ -168,7 +168,7 @@ async def search_anime_inline(query: str) -> List:
     [✓] MD5 IDs ← يحل مشكلة اختفاء النتائج
     [✓] Placeholder ← يضمن ظهور النتائج دائماً
     [✓] try/except لكل result ← فشل واحد لا يوقف الباقي
-    [✓] 25 نتيجة كحد أقصى
+    [✓] 50 نتيجة كحد أقصى
 
     Args:
         query: نص البحث بعد استخراج الـ prefix (AN).

@@ -31,7 +31,7 @@ from typing import List, Optional
 from config import config
 from core.cache import search_cache, top10_cache
 from core.logger import get_logger
-from core.utils import fetch_json, filter_by_year, parse_name_year_query, smart_filter_results
+from core.utils import fetch_json, filter_by_year, parse_name_year_query, smart_filter_results, translate_if_arabic
 
 logger = get_logger(__name__)
 
@@ -71,9 +71,12 @@ async def fetch_anime_search(query: str, limit: int = 25) -> Optional[List[dict]
     if not clean_query:
         return []
 
+    # ── [✓] ترجمة الاستعلام إذا كان بالعربية ───────────────────────────────
+    translated_query = await translate_if_arabic(clean_query)
+
     # ── [✓] استخراج السنة من الاستعلام (ميزة name+year) ─────────────────────
     # parse_name_year_query يُعيد ("Naruto", 2010) أو ("Naruto", None)
-    search_name, year_filter = parse_name_year_query(clean_query)
+    search_name, year_filter = parse_name_year_query(translated_query)
 
     # cache_key يشمل الاستعلام الكامل (مع السنة إن وُجدت) لضمان الفرادة
     cache_key = f"anime_search:{clean_query.lower()}:{limit}"

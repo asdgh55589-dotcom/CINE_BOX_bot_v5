@@ -13,7 +13,7 @@ from core.logger import get_logger
 
 logger = get_logger(__name__)
 
-_USE_DB = os.getenv("USE_DATABASE", "false").lower() == "true"
+_USE_DB = os.getenv("USE_DATABASE", "true").lower() == "true"
 _DB_PATH = os.getenv("DB_PATH", "cine_box.db")
 
 
@@ -76,6 +76,17 @@ class Database:
                 searched_at DATETIME DEFAULT CURRENT_TIMESTAMP,
                 FOREIGN KEY (user_id) REFERENCES users(user_id)
             );
+
+            CREATE TABLE IF NOT EXISTS favorites (
+                id          INTEGER PRIMARY KEY AUTOINCREMENT,
+                user_id     INTEGER NOT NULL,
+                section     TEXT NOT NULL,
+                item_id     TEXT NOT NULL,
+                title       TEXT NOT NULL,
+                added_at    DATETIME DEFAULT CURRENT_TIMESTAMP,
+                UNIQUE(user_id, section, item_id),
+                FOREIGN KEY (user_id) REFERENCES users(user_id)
+            );
             """
         )
         await self._conn.commit()
@@ -132,6 +143,58 @@ class Database:
             await self._conn.commit()
         except Exception as exc:
             logger.error("log_search error: %s", exc)
+
+    # ─── Favorites operations ─────────────────────────────────────────────────
+
+    async def add_favorite(self, user_id: int, section: str, item_id: str, title: str) -> bool:
+        if not self._conn: return False
+        try:
+            await self._conn.execute(
+                "INSERT OR IGNORE INTO favorites (user_id, section, item_id, title) VALUES (?, ?, ?, ?)",
+                (user_id, section, str(item_id), title)
+            )
+            await self._conn.commit()
+            return True
+        except Exception as exc:
+            logger.error(f"add_favorite error: {exc}")
+            return False
+
+    async def remove_favorite(self, user_id: int, section: str, item_id: str) -> bool:
+        if not self._conn: return False
+        try:
+            await self._conn.execute(
+                "DELETE FROM favorites WHERE user_id = ? AND section = ? AND item_id = ?",
+                (user_id, section, str(item_id))
+            )
+            await self._conn.commit()
+            return True
+        except Exception as exc:
+            logger.error(f"remove_favorite error: {exc}")
+            return False
+
+    async def is_favorite(self, user_id: int, section: str, item_id: str) -> bool:
+        if not self._conn: return False
+        try:
+            async with self._conn.execute(
+                "SELECT 1 FROM favorites WHERE user_id = ? AND section = ? AND item_id = ?",
+                (user_id, section, str(item_id))
+            ) as cursor:
+                return await cursor.fetchone() is not None
+        except Exception:
+            return False
+
+    async def get_favorites(self, user_id: int, limit: int = 20) -> List[Dict[str, Any]]:
+        if not self._conn: return []
+        try:
+            async with self._conn.execute(
+                "SELECT section, item_id, title FROM favorites WHERE user_id = ? ORDER BY added_at DESC LIMIT ?",
+                (user_id, limit)
+            ) as cursor:
+                rows = await cursor.fetchall()
+                return [dict(row) for row in rows]
+        except Exception as exc:
+            logger.error(f"get_favorites error: {exc}")
+            return []
 
     async def get_top_searches(
         self,

@@ -8,7 +8,7 @@ Checklist:
   [✓] cache_time=300 في answer()
   [✓] render_final_template() ← الدالة الموحّدة
   [✓] try/except مستقل لكل result
-  [✓] 25 نتيجة كحد أقصى
+  [✓] 50 نتيجة كحد أقصى
   [✓] AniList: score = averageScore من 100
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 """
@@ -120,7 +120,7 @@ async def search_manhwa_inline(query: str) -> List:
     └──────────────────────────────────────────────────────────────────────┘
 
     [✓] render_final_template() يضمن التناسق الكامل
-    [✓] 25 نتيجة كحد أقصى
+    [✓] 50 نتيجة كحد أقصى
     """
     try:
         raw_list = await fetch_manhwa_search(query, limit=config.MAX_INLINE_RESULTS)

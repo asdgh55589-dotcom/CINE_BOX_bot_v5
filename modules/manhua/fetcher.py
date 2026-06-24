@@ -23,7 +23,7 @@ from typing import List, Optional
 from config import config
 from core.cache import search_cache, top10_cache
 from core.logger import get_logger
-from core.utils import filter_by_year, parse_name_year_query, post_graphql, smart_filter_results
+from core.utils import filter_by_year, parse_name_year_query, post_graphql, smart_filter_results, translate_if_arabic
 from modules.manhua.constants import ANILIST_COUNTRY, ANILIST_FORMAT
 
 logger = get_logger(__name__)
@@ -152,8 +152,11 @@ async def fetch_manhua_search(query: str, limit: int = 25) -> Optional[List[dict
     if not clean_query:
         return []
 
+    # ── [✓] ترجمة الاستعلام إذا كان بالعربية ───────────────────────────────
+    translated_query = await translate_if_arabic(clean_query)
+
     # [✓] استخراج السنة من الاستعلام
-    search_name, year_filter = parse_name_year_query(clean_query)
+    search_name, year_filter = parse_name_year_query(translated_query)
 
     cache_key = f"manhua_search:{clean_query.lower()}:{limit}"
 

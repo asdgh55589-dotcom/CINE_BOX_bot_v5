@@ -251,9 +251,15 @@ async def handle_manhwa_detail(update: Update, context: ContextTypes.DEFAULT_TYP
     # نفس القالب المستخدم في الـ Inline وكل مكان آخر
     caption = clamp_caption(render_final_template(model))
 
+    from core.database import db
+    is_fav = await db.is_favorite(update.effective_user.id, _SECTION, str(model.anilist_id)) if db else False
+
     keyboard = build_result_keyboard(
         official_url=model.site_url,
         trailer_url=None,
+        section=_SECTION,
+        item_id=str(model.anilist_id),
+        is_fav=is_fav
     )
 
     # ── [✓] إرسال مع الصورة — المحاولة 1 ────────────────────────────────────

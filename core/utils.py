@@ -7,9 +7,11 @@ text processing, and data formatting utilities shared across all modules.
 import asyncio
 import html
 import re
+import asyncio
 from typing import Any, Optional
 
 import httpx
+from deep_translator import GoogleTranslator
 
 from config import config
 from core.logger import get_logger
@@ -137,6 +139,34 @@ def trim_title(title: str, max_len: int = 35) -> str:
 
 
 # ─── Advanced Search Helpers ─────────────────────────────────────────────────
+
+
+def contains_arabic(text: str) -> bool:
+    """Checks if the text contains Arabic characters."""
+    return bool(re.search(r'[\u0600-\u06FF]', text))
+
+
+async def translate_if_arabic(text: str) -> str:
+    """
+    Translates text to English if it contains Arabic characters.
+    Uses deep-translator (GoogleTranslator) which is synchronous,
+    so we wrap it in a thread to keep it async-friendly.
+    """
+    if not contains_arabic(text):
+        return text
+
+    try:
+        # GoogleTranslator is sync, run in thread to avoid blocking event loop
+        loop = asyncio.get_event_loop()
+        translated = await loop.run_in_executor(
+            None,
+            lambda: GoogleTranslator(source='auto', target='en').translate(text)
+        )
+        logger.info("Translated Arabic query: '%s' -> '%s'", text, translated)
+        return translated
+    except Exception as exc:
+        logger.error("Translation failed for query '%s': %s", text, exc)
+        return text
 
 
 def parse_name_year_query(raw_query: str) -> tuple[str, Optional[int]]:
